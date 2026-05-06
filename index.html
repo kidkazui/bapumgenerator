@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>BAPUM Generator</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root{
+  --primary:#103C68;
+  --accent:#FDB813;
+}
+
+body{
+  margin:0;
+  font-family:'Montserrat',sans-serif;
+  background:#f8f9fa;
+}
+
+.header{
+  background:#fff;
+  border-bottom:4px solid var(--accent);
+  padding:12px;
+  text-align:center;
+}
+
+.title{font-size:18px;font-weight:800;}
+.title span:first-child{color:var(--accent);}
+.title span:last-child{color:var(--primary);}
+
+.badge{
+  margin-top:6px;
+  display:inline-block;
+  background:linear-gradient(135deg,#103C68,#1a5b9c);
+  color:white;
+  padding:5px 14px;
+  border-radius:25px;
+  font-size:12px;
+}
+
+.container{
+  max-width:520px;
+  margin:20px auto;
+  padding:0 16px 120px;
+}
+
+.card{
+  background:#fff;
+  border-radius:18px;
+  padding:16px;
+  box-shadow:0 5px 20px rgba(0,0,0,0.08);
+}
+
+.input{
+  width:100%;
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #ddd;
+  margin-bottom:10px;
+}
+
+.preview{
+  width:100%;
+  margin-top:6px;
+  border-radius:10px;
+}
+
+.footer{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  padding:12px;
+  background:linear-gradient(to top, rgba(255,255,255,0.95), transparent);
+}
+
+.btn{
+  width:100%;
+  background:linear-gradient(135deg,#103C68,#1a5b9c);
+  color:white;
+  padding:14px;
+  border:none;
+  border-radius:25px;
+  font-weight:600;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div class="title">
+    <span>BAPUM</span> <span>Generator</span>
+  </div>
+  <div class="badge">
+    by Riza Pahlevi <span style="color:#FDB813;">(13526)</span>
+  </div>
+</div>
+
+<div class="container">
+<div class="card">
+
+<input class="input" id="nomor" placeholder="Nomor Surat">
+<input class="input" id="tanggal" type="date">
+<input class="input" id="alasan" placeholder="Alasan BAPUM">
+
+<input class="input" id="namaPemilik" placeholder="Nama Pemilik/Pengurus">
+<input class="input" id="namaMerchant" placeholder="Nama Merchant">
+<input class="input" id="alamat" placeholder="Alamat Merchant">
+<input class="input" id="bentuk" placeholder="Bentuk Usaha Merchant">
+<input class="input" id="bidang" placeholder="Bidang Usaha Merchant">
+<input class="input" id="dokumen" placeholder="Dokumen Pendukung">
+<input class="input" id="bm" placeholder="Nama Branch Manager">
+
+<p>Tanda Tangan BM (Opsional)</p>
+<input type="file" onchange="loadImg(this,'ttd')">
+<img id="prev_ttd" class="preview" style="max-height:120px;">
+
+<hr>
+
+<p>1. Tampak depan</p>
+<input type="file" onchange="loadImg(this,'depan')"><img id="prev_depan" class="preview">
+
+<p>2. Samping kiri</p>
+<input type="file" onchange="loadImg(this,'kiri')"><img id="prev_kiri" class="preview">
+
+<p>2. Samping kanan</p>
+<input type="file" onchange="loadImg(this,'kanan')"><img id="prev_kanan" class="preview">
+
+<p>3. Tampak dalam</p>
+<input type="file" onchange="loadImg(this,'dalam')"><img id="prev_dalam" class="preview">
+
+<p>4. Barang</p>
+<input type="file" onchange="loadImg(this,'barang')"><img id="prev_barang" class="preview">
+
+<p>5. Kasir</p>
+<input type="file" onchange="loadImg(this,'kasir')"><img id="prev_kasir" class="preview">
+
+<p>6. Sales</p>
+<input type="file" onchange="loadImg(this,'sales')"><img id="prev_sales" class="preview">
+
+</div>
+</div>
+
+<div class="footer">
+<button class="btn" onclick="generatePDF()" id="btnGen">Generate PDF</button>
+</div>
+
+<script>
+let img={};
+
+async function compressImage(base64, maxWidth=600, quality=0.6){
+  return new Promise(resolve=>{
+    const image=new Image();
+    image.src=base64;
+
+    image.onload=()=>{
+      const canvas=document.createElement("canvas");
+
+      let scale = maxWidth / image.width;
+      let width = maxWidth;
+      let height = image.height * scale;
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx=canvas.getContext("2d");
+      ctx.drawImage(image,0,0,width,height);
+
+      resolve(canvas.toDataURL("image/jpeg",quality));
+    }
+  });
+}
+
+async function loadImg(input,key){
+  const file=input.files[0];
+  const reader=new FileReader();
+
+  reader.onload=async e=>{
+    const compressed = await compressImage(e.target.result);
+
+    img[key]=compressed;
+
+    const prev=document.getElementById("prev_"+key);
+    if(prev) prev.src=compressed;
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function formatDate(d){
+  const date=new Date(d);
+  return date.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+}
+
+async function generatePDF(){
+
+  const btn=document.getElementById("btnGen");
+  btn.innerText="Generating...";
+  btn.disabled=true;
+
+  const { jsPDF } = window.jspdf;
+  const doc=new jsPDF();
+
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(10);
+
+  let y=10;
+
+  function line(txt){
+    const split=doc.splitTextToSize(txt,190);
+    doc.text(split,10,y);
+    y+=split.length*5;
+  }
+
+  function check(space=0){
+    if(y+space>280){
+      doc.addPage();
+      y=10;
+    }
+  }
+
+  // ===== JUDUL =====
+  doc.setFont("helvetica","bold");
+  doc.text("BERITA ACARA PENINJAUAN USAHA MERCHANT",105,y,{align:"center"});
+  doc.line(30,y+1,180,y+1);
+  y+=8;
+
+  doc.setFont("helvetica","normal");
+  doc.text("Nomor: "+nomor.value,105,y,{align:"center"});
+  y+=10;
+
+  // ===== PARAGRAF FIX TABRAK =====
+  let tgl = formatDate(tanggal.value);
+
+  let kalimat = 'Pada hari ini telah dibuat dan ditandatangani Berita Acara Peninjauan Usaha Merchant ("BAPUM") pada tanggal ' + tgl;
+
+  let split = doc.splitTextToSize(kalimat,190);
+
+  split.forEach(lineText=>{
+    if(lineText.includes(tgl)){
+      let before = lineText.split(tgl)[0];
+      doc.text(before,10,y);
+
+      let x = 10 + doc.getTextWidth(before);
+
+      doc.setFont("helvetica","bold");
+      doc.text(tgl,x,y);
+      doc.setFont("helvetica","normal");
+    }else{
+      doc.text(lineText,10,y);
+    }
+    y+=5;
+  });
+
+  line('dan menjadi satu kesatuan yang tidak terpisahkan dengan Formulir Aplikasi & Syarat dan Ketentuan Nomor tanggal ("Formulir Aplikasi") sebagai syarat pemenuhan dokumen untuk Merchant dengan kondisi sebagai berikut:');
+
+  line('Perbedaan Dokumen Perizinan Usaha dengan Formulir Aplikasi Merchant; atau Merchant Tidak Memiliki Izin Usaha, dengan alasan '+alasan.value);
+
+  y+=4;
+
+  line('BAPUM ini dibuat sebagai bukti telah dilakukannya kunjungan ke lokasi Merchant dengan kondisi sebagai berikut:');
+
+  y+=4;
+
+  line('Nama Pemilik/Pengurus : '+namaPemilik.value);
+  line('Nama Merchant : '+namaMerchant.value);
+  line('Alamat Merchant : '+alamat.value);
+  line('Bentuk Usaha Merchant : '+bentuk.value);
+  line('Bidang Usaha Merchant : '+bidang.value);
+  line('Dokumen Pendukung : '+dokumen.value);
+
+  y+=5;
+
+  line('Berdasarkan hasil kunjungan, melalui BAPUM ini kami menyatakan bahwa usaha Merchant adalah benar dan sesuai sebagaimana pernyataan Merchant.');
+
+  y+=5;
+
+  doc.setFont("helvetica","bold");
+  doc.text("Lampiran Foto:",10,y);
+  doc.setFont("helvetica","normal");
+  y+=5;
+
+  const w=30,h=45;
+
+  function foto(no,judul,a,b=null){
+    check(60);
+    line(no+". "+judul);
+
+    if(b){
+      if(img[a]) doc.addImage(img[a],"JPEG",10,y,w,h,undefined,"FAST");
+      if(img[b]) doc.addImage(img[b],"JPEG",50,y,w,h,undefined,"FAST");
+    }else{
+      if(img[a]) doc.addImage(img[a],"JPEG",10,y,w,h,undefined,"FAST");
+    }
+
+    y+=h+5;
+  }
+
+  foto(1,"Tampak depan lokasi usaha","depan");
+  foto(2,"Tampak samping kiri dan kanan lokasi usaha","kiri","kanan");
+  foto(3,"Tampak dalam lokasi usaha","dalam");
+  foto(4,"Jenis barang yang dijual di lokasi usaha","barang");
+  foto(5,"Area kasir/pembayaran pada lokasi usaha","kasir");
+  foto(6,"Sales dan barang/jasa di lokasi usaha","sales");
+
+  y+=10;
+
+  line("Menyatakan,");
+  line("Peninjau");
+
+  y+=10;
+
+  if(img['ttd']){
+    doc.addImage(img['ttd'],"PNG",10,y,40,20,undefined,"FAST");
+    y+=22;
+  }else{
+    y+=10;
+  }
+
+  doc.setFont("helvetica","bold");
+  doc.text(bm.value,10,y);
+  doc.line(10,y+1,80,y+1);
+
+  y+=5;
+
+  doc.setFont("helvetica","normal");
+  line("BRANCH MANAGER");
+
+  doc.save("BAPUM_"+namaMerchant.value+".pdf");
+
+  btn.innerText="Generate PDF";
+  btn.disabled=false;
+}
+</script>
+
+</body>
+</html>
