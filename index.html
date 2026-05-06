@@ -66,12 +66,42 @@ body{
 }
 
 /* INPUT */
-.input{
+/* WRAPPER PENAHAN */
+.input-wrapper{
   width:100%;
+  overflow:hidden; /* 🔥 kunci utama */
+  border-radius:12px;
+}
+
+/* KHUSUS DATE INPUT */
+.date-input{
+  appearance:none;
+  -webkit-appearance:none;
+  -moz-appearance:none;
+
+  width:100%;
+  max-width:100%;
+
   padding:12px;
   border-radius:12px;
   border:1px solid #ddd;
+
+  font-family:'Montserrat',sans-serif;
   font-size:14px;
+
+  background:#fff;
+  display:block;
+}
+
+/* iOS fix */
+.date-input::-webkit-date-and-time-value{
+  text-align:left;
+}
+
+/* icon kalender */
+.date-input::-webkit-calendar-picker-indicator{
+  opacity:0.7;
+  cursor:pointer;
 }
 .input:focus{
   border-color:var(--primary);
@@ -123,8 +153,14 @@ body{
 <div class="field"><div class="label">Nomor Surat</div>
 <input class="input" id="nomor"></div>
 
-<div class="field"><div class="label">Tanggal</div>
-<input class="input" id="tanggal" type="date"></div>
+<div class="field">
+  <div class="label">Tanggal</div>
+
+  <div class="input-wrapper">
+    <input class="input date-input" id="tanggal" type="date">
+  </div>
+
+</div>
 
 <div class="field"><div class="label">Alasan BAPUM</div>
 <input class="input" id="alasan"></div>
